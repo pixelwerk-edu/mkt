@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bildrechte-Arcade</title>
+<style>
+:root{--bg:#0B0620;--pink:#FF3EA5;--cyan:#22D3EE;--yel:#FDE047;--grn:#4ADE80;--red:#F43F5E;--org:#FB923C;--vio:#A78BFA;--ink:#1E1B4B}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:"Segoe UI",system-ui,Arial,sans-serif;color:#fff}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input{font:inherit;-webkit-user-select:text;user-select:text}
+svg{display:block}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1180px;height:664px;flex:none;position:relative;overflow:hidden;overflow:clip;border-radius:18px;
+  background:radial-gradient(900px 400px at 50% -10%,#3B0764 0%,transparent 70%),var(--bg);box-shadow:0 0 0 2px #2E1065,0 30px 80px rgba(0,0,0,.6)}
+.screen{position:absolute;inset:0}
+.screen.aus{display:none!important}
+.neon{font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+.boden{position:absolute;left:-200px;right:-200px;bottom:-40px;height:260px;transform:perspective(420px) rotateX(62deg);transform-origin:bottom;
+  background:linear-gradient(transparent 0 0),repeating-linear-gradient(90deg,rgba(255,62,165,.55) 0 2px,transparent 2px 80px),repeating-linear-gradient(0deg,rgba(34,211,238,.45) 0 2px,transparent 2px 60px);
+  mask-image:linear-gradient(to top,#000 30%,transparent);-webkit-mask-image:linear-gradient(to top,#000 30%,transparent);opacity:.7}
+.btn{padding:12px 22px;border-radius:14px;font-weight:900;font-size:17px;letter-spacing:.04em;background:var(--yel);color:var(--ink);
+  box-shadow:0 0 0 3px #fff3,0 6px 0 #A16207;transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 3px #fff3,0 2px 0 #A16207}
+.btn.cyan{background:var(--cyan);box-shadow:0 0 0 3px #fff3,0 6px 0 #0E7490}
+.btn.klein{padding:8px 14px;font-size:14px}
+.toast{position:absolute;left:50%;top:84px;transform:translateX(-50%) scale(.9);opacity:0;z-index:90;max-width:760px;text-align:center;
+  padding:12px 20px;border-radius:16px;font-weight:700;font-size:17px;transition:all .25s;pointer-events:none;background:#1E1B4B;border:2px solid var(--vio)}
+.toast.an{opacity:1;transform:translateX(-50%) scale(1)}
+.toast.gut{border-color:var(--grn);background:#052E16}.toast.schlecht{border-color:var(--red);background:#4C0519}
+
+/* ---------- Start ---------- */
+#start{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.titel{font-size:76px;line-height:.95;margin:0;color:#fff;text-shadow:0 0 6px #fff,0 0 18px var(--pink),0 0 40px var(--pink),0 0 80px var(--pink)}
+.titel span{display:block;font-size:40px;color:var(--cyan);text-shadow:0 0 6px #fff,0 0 16px var(--cyan),0 0 40px var(--cyan);letter-spacing:.3em}
+.blink{animation:blink 1.2s steps(2) infinite;color:var(--yel);font-weight:900;letter-spacing:.2em;margin-top:26px}
+.namebox{display:flex;gap:10px;margin-top:18px;position:relative;z-index:2}
+.namebox input{width:260px;padding:14px 18px;border-radius:14px;border:3px solid var(--cyan);background:#120A2E;color:#fff;font-size:20px;outline:none;text-align:center;
+  box-shadow:0 0 18px rgba(34,211,238,.35)}
+
+/* ---------- Halle ---------- */
+#halle{padding:22px 34px}
+.hkopf{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
+.hkopf h1{margin:0;font-size:34px;text-shadow:0 0 10px var(--pink),0 0 26px var(--pink)}
+.hkopf .info{display:flex;gap:18px;align-items:center;font-weight:800}
+.chip{padding:8px 14px;border-radius:12px;background:#1E1240;border:2px solid #4C1D95}
+.automaten{display:flex;justify-content:center;gap:42px;margin-top:22px;position:relative;z-index:2}
+.automat{width:300px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 18px 30px rgba(0,0,0,.6))}
+.marquee{width:100%;height:64px;border-radius:18px 18px 6px 6px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;
+  border:3px solid rgba(255,255,255,.35)}
+.gehaeuse{width:100%;background:linear-gradient(#2A1858,#160C33);border-radius:6px;padding:14px 18px 18px;border:3px solid #3B2A78;border-top:0}
+.bildschirm{height:190px;border-radius:14px;background:#04010F;border:6px solid #111;box-shadow:inset 0 0 30px rgba(34,211,238,.25);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative;overflow:hidden}
+.bildschirm::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 2px,transparent 2px 4px);pointer-events:none}
+.bildschirm .gross{font-size:64px;line-height:1}
+.bildschirm .was{font-size:14px;color:#C4B5FD;text-align:center;padding:0 12px;line-height:1.35}
+.sterne{font-size:26px;letter-spacing:4px;margin:10px 0 2px;text-align:center}
+.sterne .an{color:var(--yel);text-shadow:0 0 10px var(--yel)}.sterne .aus{color:#3B2A78}
+.rekord{text-align:center;font-size:13px;color:#A5B4FC;margin-bottom:10px}
+.panel{display:flex;align-items:center;justify-content:space-between}
+.knoepfe{display:flex;gap:8px}.knoepfe i{width:20px;height:20px;border-radius:50%;display:block;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
+.hfuss{position:absolute;left:34px;right:34px;bottom:22px;display:flex;justify-content:space-between;align-items:center;z-index:2;font-size:15px;color:#C4B5FD}
+
+/* ---------- Spiel-Kopf ---------- */
+.skopf{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;gap:18px;padding:0 22px;z-index:20;background:rgba(5,2,18,.75);border-bottom:2px solid #2E1065}
+.skopf .name{font-size:20px;flex:1}
+.wert{display:flex;flex-direction:column;align-items:center;line-height:1.05;min-width:80px}
+.wert small{font-size:11px;color:#A5B4FC;letter-spacing:.12em}.wert b{font-size:24px;font-variant-numeric:tabular-nums}
+.herz{color:var(--red);font-size:22px;letter-spacing:2px}
+.banner{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(5,2,18,.78);flex-direction:column;gap:14px;text-align:center}
+.banner.aus{display:none}
+.banner h2{margin:0;font-size:56px;text-shadow:0 0 10px var(--cyan),0 0 30px var(--cyan)}
+.banner p{margin:0;font-size:19px;color:#DDD6FE;max-width:640px;line-height:1.45}
+.banner .groesse{font-size:24px}
+.punktflug{position:absolute;font-weight:900;font-size:28px;z-index:50;pointer-events:none;animation:flug .9s forwards}
+
+/* ---------- Spiel 1: Foto-Regen ---------- */
+#s1 .feld{position:absolute;left:0;right:0;top:64px;bottom:0;overflow:hidden;overflow:clip;background:linear-gradient(#120A2E,#1E0B3D)}
+.regenkarte{position:absolute;left:50%;width:250px;margin-left:-125px;height:170px;border-radius:18px;background:#fff;color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:10px 14px;
+  box-shadow:0 0 0 4px var(--vio),0 0 30px rgba(167,139,250,.6);will-change:transform}
+.regenkarte .e{font-size:62px;line-height:1}
+.regenkarte .t{font-weight:800;font-size:16px;line-height:1.25}
+.koerbe{position:absolute;left:30px;right:30px;bottom:18px;display:flex;gap:24px;z-index:10}
+.korb{flex:1;height:118px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:21px;
+  border:4px solid;transition:transform .1s}
+.korb .tk{font-size:14px;font-weight:700;opacity:.85;margin-top:4px}
+.korb kbd{display:inline-block;border:2px solid currentColor;border-radius:6px;padding:0 7px;margin:0 2px;font-family:inherit}
+.korb.ja{color:var(--grn);background:rgba(74,222,128,.12);box-shadow:0 0 24px rgba(74,222,128,.35)}
+.korb.fr{color:var(--yel);background:rgba(253,224,71,.12);box-shadow:0 0 24px rgba(253,224,71,.3)}
+.korb.ne{color:var(--red);background:rgba(244,63,94,.12);box-shadow:0 0 24px rgba(244,63,94,.35)}
+.korb.drueck{transform:scale(.95)}
+.erklaer{position:absolute;left:50%;top:110px;transform:translateX(-50%);width:640px;z-index:40;padding:16px 22px;border-radius:18px;text-align:center;font-size:19px;font-weight:700;line-height:1.4;display:none}
+.erklaer.an{display:block;animation:pop .3s}
+.erklaer.gut{background:#052E16;border:3px solid var(--grn)}.erklaer.schlecht{background:#4C0519;border:3px solid var(--red)}
+
+/* ---------- Spiel 2: Feed-Moderator ---------- */
+#s2 .feld{position:absolute;left:0;right:0;top:64px;bottom:0;background:linear-gradient(90deg,#0B0620,#1B0E3A 30%,#1B0E3A 70%,#0B0620)}
+.feedspalte{position:absolute;left:50%;width:460px;margin-left:-230px;top:0;bottom:0;overflow:hidden;overflow:clip;
+  border-left:2px solid #3B2A78;border-right:2px solid #3B2A78;background:#100828}
+.posts{position:absolute;left:12px;right:12px;top:0;will-change:transform}
+.post{position:absolute;left:0;right:0;height:252px;background:#fff;color:var(--ink);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.post .pk{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.post .av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px}
+.post .us{font-weight:800;font-size:14px}
+.post .bild{height:92px;display:flex;align-items:center;justify-content:center;font-size:54px;position:relative;transition:filter .3s}
+.post .bild.blur{filter:blur(9px)}
+.post .bild .wz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);font-weight:900;font-size:20px;transform:rotate(-14deg);letter-spacing:.06em}
+.post .cap{padding:7px 12px 0;font-size:14px;line-height:1.3;flex:1}
+.post .cap .q{display:block;background:#FEF08A;font-weight:700;font-size:12.5px;margin-top:3px;padding:1px 5px;border-radius:4px}
+.post .tasten2{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 10px 10px}
+.post .tasten2 button{padding:7px 2px;border-radius:10px;font-weight:900;font-size:12.5px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.25);line-height:1.1}
+.post .tasten2 button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.post .tasten2 .t-ok{background:#16A34A}.post .tasten2 .t-me{background:#E11D48}.post .tasten2 .t-px{background:#2563EB}.post .tasten2 .t-qu{background:#D97706}
+.post .stamp{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:4px;text-align:center;padding:16px;font-weight:800;font-size:15px;color:#fff}
+.post.erledigt .stamp{display:flex}
+.post .stamp b{font-size:24px;letter-spacing:.05em}
+.seitenregeln{position:absolute;right:34px;top:30px;width:300px;font-size:15px;line-height:1.45;color:#DDD6FE}
+.seitenlinks{position:absolute;left:34px;top:30px;width:300px;font-size:15px;line-height:1.45;color:#DDD6FE}
+.leg{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px}
+.leg i{flex:none;font-style:normal;padding:4px 8px;border-radius:8px;font-weight:900;font-size:13px;color:#fff;min-width:94px;text-align:center}
+.combo{font-size:44px;font-weight:900;color:var(--yel);text-shadow:0 0 16px var(--yel);margin-top:6px;min-height:54px}
+.statbox{background:#1E1240;border:2px solid #3B2A78;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.statbox b{font-size:26px;color:#fff}
+
+/* ---------- Spiel 3: Foto-Redaktion ---------- */
+#s3 .feld{position:absolute;left:0;right:0;top:64px;bottom:0;display:flex;gap:22px;padding:18px 24px 20px;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.03) 0 1px,transparent 1px 4px),#E8DFC8;color:#1C1917}
+.zeitung{width:620px;background:#FAF7EE;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:14px 20px 16px;display:flex;flex-direction:column;transform:rotate(-.6deg)}
+.zkopf{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px double #1C1917;padding-bottom:4px;font-family:Georgia,"Times New Roman",serif}
+.zkopf b{font-size:26px;letter-spacing:.02em}.zkopf span{font-size:12px;color:#57534E}
+.zeitung h3{font-family:Georgia,"Times New Roman",serif;font-size:24px;margin:10px 0 8px;line-height:1.15}
+.fotobox{position:relative;border:2px solid #1C1917;background:#fff;height:330px}
+.fotobox canvas{width:100%;height:100%;display:block;touch-action:none}
+.fotobox.malen canvas{cursor:crosshair}
+.fotobox.malen[data-w="pinsel"] canvas,.fotobox.malen[data-w="sticker"] canvas{cursor:none}
+.stickervor{position:absolute;pointer-events:none;display:none;line-height:1;transform:translate(-50%,-50%);opacity:.85;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif}
+.pinsel{position:absolute;border:3px solid #fff;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.5);display:none}
+.bu{font-family:Georgia,serif;font-style:italic;font-size:14px;color:#44403C;margin-top:6px;min-height:20px}
+.bu .neu{background:#FEF08A;font-style:normal;font-weight:700;padding:1px 4px}
+.tisch{flex:1;display:flex;flex-direction:column;gap:14px;min-width:0}
+.notiz{background:#FEF9C3;box-shadow:0 8px 20px rgba(0,0,0,.25);padding:14px 18px;transform:rotate(1deg);font-size:15.5px;line-height:1.45;position:relative}
+.notiz::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:22px;margin-left:-45px;background:rgba(255,255,255,.6);transform:rotate(-3deg)}
+.notiz h4{margin:0 0 6px;font-size:16px;letter-spacing:.08em;color:#92400E}
+.notiz .ja{color:#15803D;font-weight:800}.notiz .nein{color:#B91C1C;font-weight:800}
+.aktionen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.akt{padding:13px 12px;border-radius:14px;font-weight:900;font-size:15.5px;color:#fff;text-align:left;display:flex;gap:10px;align-items:center;box-shadow:0 5px 0 rgba(0,0,0,.3);transition:transform .08s}
+.akt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.akt span{font-size:24px}
+.akt.pub{background:#16A34A}.akt.pix{background:#2563EB}.akt.que{background:#D97706}.akt.stop{background:#DC2626}
+.auswahl{display:flex;flex-direction:column;gap:8px}
+.auswahl button{background:#fff;border:2px solid #D97706;border-radius:12px;padding:10px 12px;text-align:left;font-size:14.5px;font-weight:600;color:#1C1917}
+.auswahl button:hover{background:#FFFBEB}
+.urteil{border-radius:14px;padding:12px 16px;font-weight:700;font-size:15.5px;line-height:1.4;color:#fff}
+.urteil.gut{background:#15803D}.urteil.schlecht{background:#B91C1C}
+.werkzeuge{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.wz3{background:#fff;border:3px solid #CBD5E1;border-radius:14px;padding:8px 4px;font-weight:800;font-size:13px;color:#1C1917;display:flex;flex-direction:column;align-items:center;gap:2px}
+.wz3 span{font-size:26px}.wz3.an{border-color:#2563EB;background:#EFF6FF;box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+.stickerwahl{display:flex;gap:6px;margin-top:8px}.stickerwahl button{font-size:26px;background:#fff;border:2px solid #E5E7EB;border-radius:10px;padding:2px 8px}
+.stickerwahl button.an{border-color:#2563EB}
+.slotzeile{font-family:Georgia,serif;font-size:17px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border-radius:12px;padding:10px 12px;margin:6px 0 10px}
+.qslot{min-width:150px;min-height:34px;border:2.5px dashed #D97706;border-radius:10px;padding:4px 10px;font-family:"Segoe UI",Arial,sans-serif;font-weight:800;font-size:14px;color:#92400E;display:flex;align-items:center}
+.qslot.voll{border-style:solid;background:#FEF3C7}
+.qchips{display:flex;flex-wrap:wrap;gap:8px}.qchips button{background:#fff;border:2px solid #D97706;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;color:#1C1917}
+.qchips button.weg{visibility:hidden}
+.stempelz{position:absolute;right:16px;top:12px;padding:6px 14px;border:5px solid;border-radius:10px;font-weight:900;font-size:26px;transform:rotate(-10deg);background:rgba(255,255,255,.85);animation:pop .3s}
+
+/* ---------- Urkunde ---------- */
+#urk{display:flex;align-items:center;justify-content:center;background:rgba(5,2,18,.85);z-index:80}
+.urkunde{width:720px;background:#FFFBEB;color:var(--ink);border-radius:20px;padding:26px 40px;text-align:center;border:8px solid #fff;outline:4px solid var(--pink);outline-offset:-20px;animation:pop .5s;position:relative}
+.urkunde .o{font-size:13px;letter-spacing:.2em;color:#64748B;font-weight:800}
+.urkunde h2{font-size:44px;margin:6px 0;background:linear-gradient(90deg,#DB2777,#7C3AED,#0891B2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.urkunde .n{font-size:30px;font-weight:900}
+.urkunde .zeile{display:flex;justify-content:center;gap:22px;margin:12px 0;font-weight:800}
+.urkunde .zeile div{background:#F1F5F9;border-radius:12px;padding:8px 14px}
+.urkunde .auftrag{background:#EEF2FF;border-radius:12px;padding:10px 14px;font-size:14.5px;margin-top:10px}
+kbd{display:inline-block;border:2px solid var(--ink);border-bottom-width:4px;border-radius:6px;background:#fff;padding:0 6px;font-family:inherit;font-weight:800;font-size:13px;color:var(--ink)}
+.konfetti{position:absolute;inset:0;pointer-events:none;z-index:95;overflow:hidden}
+.konfetti i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:fall linear forwards}
+
+@keyframes blink{50%{opacity:0}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes flug{to{transform:translateY(-70px);opacity:0}}
+@keyframes welle{from{transform:scale(.3);opacity:.9}to{transform:scale(1.6);opacity:0}}
+@keyframes fall{to{transform:translateY(720px) rotate(720deg)}}
+@keyframes wack{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.wack{animation:wack .3s}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+<section class="screen" id="start">
+  <div class="boden"></div>
+  <h1 class="titel neon">Bildrechte<span>Arcade</span></h1>
+  <div class="blink">3 SPIELE · 1 CHAMPION</div>
+  <div class="namebox"><input id="nameIn" maxlength="16" placeholder="Dein Vorname" autocomplete="off"><button class="btn" id="losBtn">START</button></div>
+</section>
+
+<section class="screen aus" id="halle">
+  <div class="boden"></div>
+  <div class="hkopf"><h1 class="neon">Bildrechte-Arcade</h1>
+    <div class="info"><span class="chip">👾 <span id="hName"></span></span><span class="chip">⭐ <span id="hSterne">0</span> / 9</span><span class="chip">🏆 <span id="hPunkte">0</span></span></div></div>
+  <div class="automaten" id="automaten"></div>
+  <div class="hfuss"><span>Spiel alle 3 Automaten. Mit mindestens 1 ⭐ in jedem Spiel bekommst du die Champion-Urkunde.</span>
+    <span style="display:flex;gap:10px"><button class="btn cyan klein" id="urkBtn">🏆 Urkunde</button><button class="btn klein" style="background:#3B2A78;color:#fff;box-shadow:none" id="neuBtn">Neu starten</button></span></div>
+</section>
+
+<!-- Spiel 1 -->
+<section class="screen aus" id="s1">
+  <div class="skopf"><button class="btn klein cyan" data-zurueck>◀ Halle</button><div class="name neon">📸 Foto-Regen</div>
+    <div class="wert"><small>LEVEL</small><b id="s1L">1</b></div><div class="wert"><small>PUNKTE</small><b id="s1P">0</b></div><div class="wert"><small>COMBO</small><b id="s1C">x1</b></div><div class="wert"><small>LEBEN</small><b class="herz" id="s1H">♥♥♥</b></div></div>
+  <div class="feld" id="s1feld">
+    <div class="erklaer" id="s1E"></div>
+    <div class="koerbe">
+      <button class="korb ja" data-k="ja">✓ DARF ICH POSTEN<span class="tk"><kbd>←</kbd> oder klicken</span></button>
+      <button class="korb fr" data-k="fragen">✋ ERST FRAGEN<span class="tk"><kbd>↓</kbd> oder klicken</span></button>
+      <button class="korb ne" data-k="nein">✗ FINGER WEG<span class="tk"><kbd>→</kbd> oder klicken</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- Spiel 2 -->
+<section class="screen aus" id="s2">
+  <div class="skopf"><button class="btn klein cyan" data-zurueck>◀ Halle</button><div class="name neon">🚩 Feed-Moderator</div>
+    <div class="wert"><small>LEVEL</small><b id="s2L">1</b></div><div class="wert"><small>PUNKTE</small><b id="s2P">0</b></div><div class="wert"><small>COMBO</small><b id="s2C">x1</b></div><div class="wert"><small>LEBEN</small><b class="herz" id="s2H">♥♥♥</b></div></div>
+  <div class="feld">
+    <div class="seitenlinks"><h3 style="margin:0 0 12px;color:#fff">Jeder Post braucht eine Aktion!</h3>
+      <div class="leg"><i style="background:#16A34A">❤️ Okay</i><span>alles erlaubt: eigenes Bild, alle sagen Ja, Quelle steht da</span></div>
+      <div class="leg"><i style="background:#E11D48">🚩 Melden</i><span>geklaut (©, Film, Google), heimlich oder peinlich</span></div>
+      <div class="leg"><i style="background:#2563EB">🟦 Verpixeln</i><span>jemand auf dem Foto hat <b>Nein</b> gesagt</span></div>
+      <div class="leg"><i style="background:#D97706">✏️ Quelle</i><span>freies Bild, aber die <b>Quelle fehlt</b></span></div></div>
+    <div class="feedspalte"><div class="posts" id="posts"></div></div>
+    <div class="seitenregeln"><div class="statbox">Richtig: <b id="s2R">0</b> &nbsp;·&nbsp; Verpasst: <b id="s2V">0</b></div><div class="combo" id="s2combo"></div>
+      <div style="font-size:14px;color:#A5B4FC">Okay-Posts verpassen kostet kein Leben – aber die Combo! Verstöße verpassen kostet ein Leben.</div></div>
+  </div>
+</section>
+
+<!-- Spiel 3 -->
+<section class="screen aus" id="s3">
+  <div class="skopf"><button class="btn klein cyan" data-zurueck>◀ Halle</button><div class="name neon">📰 Foto-Redaktion</div>
+    <div class="wert"><small>FALL</small><b id="s3L">1</b></div><div class="wert"><small>RICHTIG</small><b id="s3Z">0</b></div><div class="wert"><small>PUNKTE</small><b id="s3P">0</b></div></div>
+  <div class="feld">
+    <div class="zeitung"><div class="zkopf"><b>Pieschener Pixel</b><span>Schülerzeitung · Klasse 5 · <span id="s3Nr"></span></span></div>
+      <h3 id="s3H"></h3><div class="fotobox" id="fbox"><canvas id="s3cv" width="580" height="330"></canvas><div class="pinsel" id="s3pin"></div></div><div class="bu" id="s3BU"></div></div>
+    <div class="tisch"><div class="notiz" id="s3N"></div><div id="s3A"></div></div>
+  </div>
+</section>
+
+<section class="screen aus" id="urk"></section>
+<div class="banner aus" id="banner"></div>
+<div class="toast" id="toast"></div>
+<div class="konfetti" id="konfetti"></div>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const stage=$("#stage"); let SKAL=1;
+function skal(){ SKAL=Math.min(innerWidth/1210,innerHeight/694); stage.style.transform=`scale(${SKAL})`; }
+addEventListener("resize",skal); skal();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mische=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+const KEY="bildArcade1";
+let S={name:"",spiele:{1:{best:0,sterne:0},2:{best:0,sterne:0},3:{best:0,sterne:0}}};
+function laden(){ try{ const x=JSON.parse(localStorage.getItem(KEY)); if(x&&x.spiele) S=x; }catch(e){} }
+function speichern(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+
+function zeige(id){ ["start","halle","s1","s2","s3","urk"].forEach(v=>$("#"+v).classList.toggle("aus",v!==id)); }
+let tT=null;
+function toast(t,art=""){ const e=$("#toast"); e.innerHTML=t; e.className="toast an "+art; clearTimeout(tT); tT=setTimeout(()=>e.className="toast",2600); }
+function konfetti(n=100){ const k=$("#konfetti"), f=["#FF3EA5","#22D3EE","#FDE047","#4ADE80","#A78BFA","#FB923C"];
+  for(let i=0;i<n;i++){ const e=document.createElement("i"); e.style.left=Math.random()*100+"%"; e.style.background=f[i%6];
+    e.style.animationDuration=(1.6+Math.random()*1.8)+"s"; e.style.animationDelay=Math.random()*.5+"s"; k.appendChild(e); setTimeout(()=>e.remove(),4200); } }
+function punktflug(text,x,y,farbe){ const e=document.createElement("div"); e.className="punktflug"; e.textContent=text; e.style.left=x+"px"; e.style.top=y+"px"; e.style.color=farbe; stage.appendChild(e); setTimeout(()=>e.remove(),900); }
+function banner(html,knopf,cb){ const b=$("#banner"); b.innerHTML=html+(knopf?`<button class="btn" id="bannerBtn">${knopf}</button>`:""); b.classList.remove("aus");
+  if(knopf){ $("#bannerBtn").onclick=()=>{ b.classList.add("aus"); cb&&cb(); }; setTimeout(()=>$("#bannerBtn")&&$("#bannerBtn").focus(),50); }
+  else setTimeout(()=>{ b.classList.add("aus"); cb&&cb(); },1500); }
+const sternText=n=>[1,2,3].map(i=>`<span class="${i<=n?"an":"aus"}">★</span>`).join("");
+
+/* ================= Halle ================= */
+const AUTOMATEN=[
+  {id:1,name:"Foto-Regen",icon:"📸",farbe:"linear-gradient(90deg,#DB2777,#F97316)",was:"Fotos fallen vom Himmel! Ab in den richtigen Korb – immer schneller."},
+  {id:2,name:"Feed-Moderator",icon:"🚩",farbe:"linear-gradient(90deg,#7C3AED,#DB2777)",was:"Der Feed rast! Jeder Post braucht eine Aktion: okay, melden, verpixeln oder Quelle."},
+  {id:3,name:"Foto-Redaktion",icon:"📰",farbe:"linear-gradient(90deg,#0891B2,#22C55E)",was:"Chef der Schülerzeitung: drucken, stoppen, Quelle bauen – oder mit 4 Werkzeugen bearbeiten."}];
+function halle(){
+  stopAlles();
+  $("#hName").textContent=S.name;
+  const st=[1,2,3].reduce((a,i)=>a+S.spiele[i].sterne,0), pk=[1,2,3].reduce((a,i)=>a+S.spiele[i].best,0);
+  $("#hSterne").textContent=st; $("#hPunkte").textContent=pk;
+  $("#automaten").innerHTML=AUTOMATEN.map(a=>{ const sp=S.spiele[a.id];
+    return `<div class="automat"><div class="marquee neon" style="background:${a.farbe}">${a.name}</div><div class="gehaeuse">
+      <div class="bildschirm"><div class="gross">${a.icon}</div><div class="was">${a.was}</div></div>
+      <div class="sterne">${sternText(sp.sterne)}</div><div class="rekord">Rekord: ${sp.best} Punkte</div>
+      <div class="panel"><div class="knoepfe"><i style="background:#F43F5E"></i><i style="background:#FDE047"></i><i style="background:#22D3EE"></i></div><button class="btn" data-spiel="${a.id}">▶ SPIELEN</button></div></div></div>`; }).join("");
+  document.querySelectorAll("[data-spiel]").forEach(b=>b.onclick=()=>starte(+b.dataset.spiel));
+  const fertig=[1,2,3].every(i=>S.spiele[i].sterne>0);
+  $("#urkBtn").style.opacity=fertig?1:.35; zeige("halle");
+}
+function ergebnis(id,punkte,sterne,text){
+  const sp=S.spiele[id], neu=punkte>sp.best; sp.best=Math.max(sp.best,punkte); sp.sterne=Math.max(sp.sterne,sterne); speichern();
+  if(sterne>=2) konfetti(sterne*40);
+  banner(`<h2 class="neon">${sterne>0?"Geschafft!":"Game Over"}</h2><div class="sterne" style="font-size:54px">${sternText(sterne)}</div>
+    <p class="groesse"><b>${punkte}</b> Punkte ${neu?"· <span style='color:#FDE047'>NEUER REKORD!</span>":""}</p><p>${text}</p>`,"Zurück in die Halle",halle);
+}
+let stopper=[];
+function stopAlles(){ stopper.forEach(f=>f()); stopper=[]; $("#banner").classList.add("aus"); }
+function starte(id){ stopAlles(); zeige("s"+id); ({1:spiel1,2:spiel2,3:spiel3})[id](); }
+
+/* ================= Spiel 1: Foto-Regen ================= */
+const FOTOS=[
+  ["🐶","Foto von deinem Hund","ja","Dein Foto, kein Mensch drauf – darfst du posten."],
+  ["🎨","Bild, das du selbst gemalt hast","ja","Selbst gemalt = dein Bild."],
+  ["🌅","Dein Sonnenuntergang-Foto (ohne Menschen)","ja","Dein eigenes Foto ohne Menschen – okay!"],
+  ["🍕","Foto von deiner Pizza","ja","Dein Foto, kein Mensch drauf."],
+  ["🦉","Wikimedia-Foto MIT Quellenangabe","ja","Freies Bild mit Quelle – erlaubt."],
+  ["🤳","Selfie – nur du allein","ja","Nur du bist drauf, und du bist einverstanden."],
+  ["👭","Foto mit deiner besten Freundin","fragen","Sie ist drauf – sie muss Ja sagen."],
+  ["⚽","Foto von deinem Fußballteam","fragen","Alle Spieler müssen gefragt werden."],
+  ["🎂","Fotos von deiner Geburtstagsparty mit Gästen","fragen","Alle Gäste auf dem Foto müssen gefragt werden."],
+  ["👶","Foto von deiner kleinen Schwester","fragen","Auch kleine Geschwister haben ein Recht am eigenen Bild – frag deine Eltern."],
+  ["🧑‍🤝‍🧑","Klassenfoto vom Wandertag","fragen","Alle Kinder auf dem Foto müssen einverstanden sein."],
+  ["👵","Foto von deiner Oma","fragen","Auch Oma muss gefragt werden."],
+  ["🎬","Screenshot aus einem Kinofilm","nein","Filmbilder gehören dem Filmstudio."],
+  ["©️","Bild mit Wasserzeichen „© FotoFirma“","nein","Das © zeigt: Das Bild gehört einer Firma."],
+  ["🔍","Bild aus der Google-Bildersuche","nein","Google zeigt Bilder nur an – sie gehören anderen."],
+  ["🕵️","Heimliches Foto von deinem Lehrer","nein","Heimlich fotografieren und teilen ist verboten."],
+  ["😴","Peinliches Foto vom schlafenden Max – er sagt Nein","nein","Max hat Nein gesagt. Dann: Finger weg!"],
+  ["🎮","Bild einer Spielfigur aus einem Videospiel","nein","Die Figur gehört der Spielefirma."],
+  ["🎵","Albumcover deiner Lieblingsband","nein","Das Cover gehört der Band bzw. der Plattenfirma."],
+  ["🦉","Wikimedia-Foto OHNE Quellenangabe","nein","Freie Bilder nur MIT Quelle!"],
+  ["📰","Foto aus einer Zeitung abfotografiert","nein","Das Foto gehört dem Fotografen der Zeitung."],
+  ["🏖️","Urlaubsfoto mit fremden Leuten im Hintergrund, groß und erkennbar","fragen","Erkennbare Menschen müssen gefragt werden."],
+  ["🐱","Katzenfoto von einer fremden Webseite","nein","Fremde Fotos nur mit Erlaubnis."],
+  ["🖼️","Dein eigenes Foto von deiner Lego-Burg","ja","Selbst gebaut, selbst fotografiert – okay!"]];
+function spiel1(){
+  const feld=$("#s1feld"), E=$("#s1E");
+  const LEV=[{v:70,n:8},{v:115,n:8},{v:165,n:8}];
+  const pool=mische(FOTOS);
+  let lv=0,i=0,punkte=0,combo=1,leben=3,richtig=0, karte=null, y=-180, pause=true, zuletzt=0, raf=0, item=null, aus=false;
+  const anz=()=>{ $("#s1L").textContent=lv+1; $("#s1P").textContent=punkte; $("#s1C").textContent="x"+combo; $("#s1H").textContent="♥".repeat(leben)+"♡".repeat(3-leben); };
+  function neueKarte(){
+    if(leben<=0) return ende();
+    if(i>=LEV.slice(0,lv+1).reduce((a,l)=>a+l.n,0)){ lv++; if(lv>=LEV.length) return ende(); anz(); pause=true;
+      return banner(`<h2 class="neon">Level ${lv+1}</h2><p class="groesse">Schneller! ⚡</p>`,null,()=>{ pause=false; neueKarte(); }); }
+    item=pool[i%pool.length]; i++;
+    karte=document.createElement("div"); karte.className="regenkarte"; karte.innerHTML=`<div class="e">${item[0]}</div><div class="t">${item[1]}</div>`;
+    feld.appendChild(karte); y=-180; pause=false; karte.style.transform=`translateY(${y}px)`;
+  }
+  function entscheide(k){
+    if(pause||!karte) return; pause=true;
+    const b=feld.querySelector(`[data-k="${k}"]`); b.classList.add("drueck"); setTimeout(()=>b.classList.remove("drueck"),120);
+    const r=b.getBoundingClientRect(), f=feld.getBoundingClientRect();
+    const zx=(r.left+r.width/2-f.left)/SKAL-590, zy=(r.top-f.top)/SKAL;
+    const kk=karte; kk.style.transition="transform .3s ease-in, opacity .3s"; kk.style.transform=`translate(${zx}px,${zy}px) scale(.25)`; kk.style.opacity=".2";
+    setTimeout(()=>kk.remove(),320); karte=null;
+    if(k===item[2]){ richtig++; const p=100*combo; punkte+=p; punktflug("+"+p,(r.left-stage.getBoundingClientRect().left)/SKAL+80,560,"#FDE047"); combo=Math.min(5,combo+1);
+      E.className="erklaer gut an"; E.textContent="✓ "+item[3]; anz(); setTimeout(()=>{ E.className="erklaer"; neueKarte(); },lv===2?650:900); }
+    else { leben--; combo=1; anz(); E.className="erklaer schlecht an"; E.innerHTML="✗ Falsch! "+item[3]; feld.classList.add("wack"); setTimeout(()=>feld.classList.remove("wack"),300);
+      setTimeout(()=>{ E.className="erklaer"; neueKarte(); },2200); }
+  }
+  function schritt(t){ if(aus) return; const dt=Math.min(.05,(t-(zuletzt||t))/1000); zuletzt=t;
+    if(!pause && karte){ y+=LEV[lv].v*dt; karte.style.transform=`translateY(${y}px)`;
+      if(y>340){ pause=true; leben--; combo=1; anz(); const kk=karte; karte=null; kk.style.transition="opacity .3s"; kk.style.opacity="0"; setTimeout(()=>kk.remove(),300);
+        E.className="erklaer schlecht an"; E.innerHTML=`⏰ Zu langsam! „${item[1]}“ gehört zu <b>${{ja:"Darf ich posten",fragen:"Erst fragen",nein:"Finger weg"}[item[2]]}</b>.`;
+        setTimeout(()=>{ E.className="erklaer"; neueKarte(); },2200); } }
+    raf=requestAnimationFrame(schritt); }
+  const taste=e=>{ const m={ArrowLeft:"ja",ArrowDown:"fragen",ArrowRight:"nein",a:"ja",s:"fragen",d:"nein","1":"ja","2":"fragen","3":"nein"}[e.key]; if(m){ e.preventDefault(); entscheide(m); } };
+  feld.querySelectorAll(".korb").forEach(b=>b.onclick=()=>entscheide(b.dataset.k));
+  function ende(){ if(aus) return; aus=true; cancelAnimationFrame(raf); document.removeEventListener("keydown",taste);
+    const ges=LEV.reduce((a,l)=>a+l.n,0); const st=richtig>=ges-2?3:richtig>=ges-7?2:richtig>=8?1:0;
+    ergebnis(1,punkte,st,`${richtig} von ${ges} Fotos richtig sortiert.`); }
+  document.addEventListener("keydown",taste);
+  stopper.push(()=>{ aus=true; cancelAnimationFrame(raf); document.removeEventListener("keydown",taste); feld.querySelectorAll(".regenkarte").forEach(k=>k.remove()); E.className="erklaer"; });
+  anz();
+  banner(`<h2 class="neon">📸 Foto-Regen</h2><p>Fotos fallen von oben. Entscheide schnell: <b style="color:#4ADE80">Darf ich posten</b> (←), <b style="color:#FDE047">Erst fragen</b> (↓) oder <b style="color:#F43F5E">Finger weg</b> (→).<br>Richtig hintereinander = Combo! 3 Fehler = Game Over.</p>`,"LOS!",()=>{ raf=requestAnimationFrame(schritt); neueKarte(); });
+}
+
+/* ================= Spiel 2: Feed-Moderator ================= */
+// [user, emoji, farbe, text, typ (ok|me|px|qu), warum, wasserzeichen]
+const POSTS=[
+  ["lina_backt","🎂","#FCE7F3","Mein erster Kuchen! Selbst gebacken und fotografiert 😋","ok","Eigenes Foto ohne Menschen."],
+  ["mia.draws","🐉","#DCFCE7","Hab ich selbst gemalt 🎨","ok","Selbst gemalt – okay."],
+  ["klasse5b","🧑‍🤝‍🧑","#E0E7FF","Wandertag! Alle auf dem Foto haben Ja gesagt ✅","ok","Alle wurden gefragt."],
+  ["ben_tiere","🦉","#1E293B","Eulen sind cool! Foto: Jonas Weber, commons.wikimedia.org","ok","Freies Bild mit Quelle."],
+  ["oma_erna","🌷","#FCE7F3","Meine Tulpen im Garten 🌷","ok","Eigenes Foto."],
+  ["nina_reitet","🐴","#ECFCCB","Mein Pony Blitz 🐴","ok","Eigenes Tierfoto."],
+  ["sara.lego","🏰","#FEF9C3","Meine Lego-Burg, 3 Wochen gebaut! 🧱","ok","Selbst gebaut und fotografiert."],
+  ["emma.s","👭","#FDF2F8","Ich und Lea – sie wollte, dass ich es poste 💕","ok","Lea hat zugestimmt."],
+  ["leo.snaps","🌆","#1E1B4B","Sonnenuntergang von meinem Balkon 📸","ok","Eigenes Foto ohne Menschen."],
+  ["tom_xd","😴","#FEF3C7","Haha, Max pennt im Bus 😂 (er weiß nix davon)","me","Heimlich und peinlich – melden!"],
+  ["superfan","🦸","#1E3A8A","Szene aus dem neuen Kinofilm – abgefilmt 🔥","me","Filmbilder gehören dem Studio.","© FILMSTUDIO"],
+  ["cool_kid","🏞️","#0EA5E9","Mein Bild, hab ich gemacht 😎","me","Wasserzeichen © K. Meier – geklaut!","© K. MEIER"],
+  ["max_gamer","🎮","#312E81","Mein neues Profilbild 😍","me","Die Spielfigur gehört der Spielefirma.","© GAME STUDIO"],
+  ["jonas.k","🕵️","#E5E7EB","Frau Müller heimlich im Lehrerzimmer fotografiert 🤫","me","Heimliches Foto – verboten!"],
+  ["ali.music","🎵","#4C1D95","Das Cover vom neuen Album 🔥","me","Das Cover gehört der Plattenfirma.","© RECORDS"],
+  ["kevin_k","🐱","#E0F2FE","Lustige Katze, irgendwo im Internet gefunden 😹","me","Fremdes Bild ohne Erlaubnis."],
+  ["sportfest_5c","🏃","#DCFCE7","Unser Staffellauf! (Tim wollte nicht erkannt werden)","px","Tim hat Nein gesagt – verpixeln."],
+  ["chor_ag","🎤","#FDF4FF","Chor-Auftritt 🎶 Ali hat gesagt: bitte nicht erkennbar","px","Ali will nicht erkennbar sein."],
+  ["party_paul","🥳","#FEF3C7","Meine Geburtstagsparty! Ben will nicht ins Netz.","px","Ben hat Nein gesagt."],
+  ["klassenfoto","📷","#E0F2FE","Klassenfoto 5a – Mia hat Nein gesagt","px","Mia muss unkenntlich sein."],
+  ["lisa22","🦊","#FFEDD5","Süßer Fuchs! (Bild von Wikimedia Commons)","qu","Wer hat es fotografiert? Quelle fehlt!"],
+  ["referat_finn","🌋","#FEE2E2","Vulkan-Foto für mein Referat, von Wikimedia 🌋","qu","Freies Bild – aber ohne Wer? und Wo?"],
+  ["sterne_kim","🌙","#0F172A","Der Mond! Freies Foto aus dem Netz 🌙","qu","Bei freien Bildern immer Quelle angeben."],
+  ["zoo_fan","🦒","#FEF9C3","Giraffe von Wikimedia Commons 🦒","qu","Der Fotograf fehlt!"]];
+const AKT={ok:["❤️ Okay","#16A34A"],me:["🚩 Gemeldet","#E11D48"],px:["🟦 Verpixelt","#2563EB"],qu:["✏️ Quelle ergänzt","#D97706"]};
+function spiel2(){
+  const box=$("#posts"); box.innerHTML="";
+  const LEV=[{v:70},{v:100},{v:135}], ABST=272, PRO=8;
+  const liste=mische(POSTS);
+  let punkte=0,combo=1,leben=3,richtig=0,verpasst=0,offset=0,raf=0,zuletzt=0,aus=false,lv=0,pause=true;
+  const H=252, start=520; const els=[];
+  liste.forEach((p,i)=>{ const d=document.createElement("div"); d.className="post"; d.style.top=(start+i*ABST+Math.floor(i/PRO)*160)+"px";
+    d.innerHTML=`<div class="pk"><div class="av" style="background:${p[2]}">${p[1]}</div><div class="us">@${p[0]}</div></div>
+      <div class="bild" style="background:${p[2]}">${p[1]}${p[6]?`<div class="wz">${p[6]}</div>`:""}</div><div class="cap">${p[3]}</div>
+      <div class="tasten2"><button class="t-ok" data-t="ok">❤️<br>Okay</button><button class="t-me" data-t="me">🚩<br>Melden</button><button class="t-px" data-t="px">🟦<br>Verpixeln</button><button class="t-qu" data-t="qu">✏️<br>Quelle</button></div>
+      <div class="stamp"></div>`;
+    d.dataset.i=i; box.appendChild(d); const o={el:d,p,status:0,lev:Math.min(2,Math.floor(i/PRO))}; els.push(o);
+    d.querySelectorAll(".tasten2 button").forEach(bt=>bt.onclick=()=>aktion(o,bt.dataset.t)); });
+  const anz=()=>{ $("#s2L").textContent=lv+1; $("#s2P").textContent=punkte; $("#s2C").textContent="x"+combo; $("#s2H").textContent="♥".repeat(Math.max(0,leben))+"♡".repeat(3-Math.max(0,leben));
+    $("#s2combo").textContent=combo>1?"COMBO x"+combo:""; $("#s2R").textContent=richtig; $("#s2V").textContent=verpasst; };
+  function aktion(o,t){ if(pause||o.status) return;
+    const r=o.el.getBoundingClientRect(), sr=stage.getBoundingClientRect(), st=o.el.querySelector(".stamp");
+    o.status=1; o.el.classList.add("erledigt");
+    if(t===o.p[4]){ richtig++; const pk=100*combo; punkte+=pk; combo=Math.min(6,combo+1);
+      if(t==="px") o.el.querySelector(".bild").classList.add("blur");
+      if(t==="qu") o.el.querySelector(".cap").insertAdjacentHTML("beforeend",`<span class="q">Foto: Fotograf/in, commons.wikimedia.org ✓</span>`);
+      st.style.background=AKT[t][1]+"E6"; st.innerHTML=`<b>${AKT[t][0]}</b>${o.p[5]}`;
+      if(t==="px"||t==="qu"){ st.style.background="transparent"; st.style.color=AKT[t][1]; st.style.justifyContent="flex-start"; st.innerHTML=`<b style="background:#fff;padding:2px 10px;border-radius:8px">${AKT[t][0]} ✓</b>`; }
+      punktflug("+"+pk,(r.right-sr.left)/SKAL-70,(r.top-sr.top)/SKAL+30,"#FDE047"); }
+    else { leben--; combo=1; st.style.background="rgba(127,29,29,.92)"; st.innerHTML=`<b>✗ FALSCH</b>Richtig: ${AKT[o.p[4]][0]}<br>${o.p[5]}`;
+      o.el.classList.add("wack"); }
+    anz(); if(leben<=0) ende(); }
+  function schritt(t){ if(aus) return; const dt=Math.min(.05,(t-(zuletzt||t))/1000); zuletzt=t;
+    if(!pause){ offset+=LEV[lv].v*dt; box.style.transform=`translateY(${-offset}px)`;
+      els.forEach(o=>{ const top=parseFloat(o.el.style.top)-offset;
+        if(!o.status && top<-H+60){ o.status=2; combo=1; verpasst++;
+          if(o.p[4]!=="ok"){ leben--; toast("⚠️ Verpasst! @"+o.p[0]+": "+AKT[o.p[4]][0].slice(3)+" wäre richtig gewesen.","schlecht"); }
+          anz(); if(leben<=0) ende(); } });
+      const naechst=els.find(o=>!o.status); if(naechst && naechst.lev>lv && parseFloat(naechst.el.style.top)-offset<600){ lv=naechst.lev; anz(); pause=true;
+        banner(`<h2 class="neon">Level ${lv+1}</h2><p class="groesse">Der Feed wird schneller! ⚡</p>`,null,()=>{ pause=false; zuletzt=0; }); }
+      if(!naechst) ende(); }
+    raf=requestAnimationFrame(schritt); }
+  function ende(){ if(aus) return; aus=true; cancelAnimationFrame(raf);
+    const ges=liste.length; const st=leben<=0?(richtig>=14?1:0):(richtig>=ges-3?3:richtig>=ges-8?2:1);
+    ergebnis(2,punkte,st,leben<=0?`Keine Leben mehr – ${richtig} Posts richtig bearbeitet. Nochmal!`:`${richtig} von ${ges} Posts richtig bearbeitet.`); }
+  stopper.push(()=>{ aus=true; cancelAnimationFrame(raf); });
+  anz();
+  banner(`<h2 class="neon">🚩 Feed-Moderator</h2><p>Du bist Moderator bei <b>PixGram</b>. Der Feed rast nach oben – <b>jeder Post braucht eine Aktion</b>:<br>
+    <b style="color:#4ADE80">❤️ Okay</b> · <b style="color:#F43F5E">🚩 Melden</b> · <b style="color:#60A5FA">🟦 Verpixeln</b> · <b style="color:#FB923C">✏️ Quelle ergänzen</b><br>Falsche Aktion oder verpasster Verstoß = 1 Leben weg. Schnell richtig = Combo!</p>`,"LOS!",()=>{ pause=false; raf=requestAnimationFrame(schritt); });
+}
+
+/* ================= Spiel 3: Foto-Redaktion ================= */
+const HAUT=["#F5D0B5","#E8B896","#C68B5E","#8D5A3B","#FAD7C0"];
+// Kinder: [Name, ja?, Haut, Haar, Shirt, Haarart]
+const FAELLE=[
+ {titel:"Unsere 5a beim Wandertag",bg:"wiese",kinder:[["Lena",1,0,"#B45309","#F472B6",1],["Ben",1,1,"#1E1B4B","#2563EB",0],["Ali",1,3,"#111827","#F59E0B",2],["Mia",1,4,"#7C2D12","#10B981",1]],
+  notiz:"Fotograf: <b>Herr Jannaschk</b><br>Alle vier Kinder: <span class='ja'>„Ja, darf in die Zeitung!“</span><br>Eltern haben zugestimmt.",
+  richtig:"pub",why:"Alle wurden gefragt und haben Ja gesagt – das Foto darf rein."},
+ {titel:"Spannendes Sportfest!",bg:"halle",kinder:[["Tim",1,2,"#422006","#EF4444",0],["Ben",0,1,"#1E1B4B","#2563EB",0],["Lara",1,0,"#FBBF24","#8B5CF6",1],["Mira",0,4,"#7C2D12","#10B981",1],["Jon",1,3,"#111827","#F97316",2]],
+  notiz:"Fotografin: <b>Lea (5b)</b><br><span class='ja'>Ja:</span> Tim, Lara, Jon<br><span class='nein'>Nein:</span> Ben, Mira",
+  richtig:"pix",why:"Ben und Mira wollen nicht erkennbar sein. Unkenntlich gemacht darf das Foto rein."},
+ {titel:"Der Fuchs – Tier des Monats",bild:"🦊",bgfarbe:"#E0F2FE",
+  notiz:"Foto gefunden auf: <b>commons.wikimedia.org</b><br>Fotografin: <b>Anna Berg</b><br>Unter dem Foto steht noch: <i>nichts</i>",
+  richtig:"que",why:"Ein freies Bild – aber nur MIT Quelle. Jetzt steht Wer? und Wo? darunter.",
+  wer:"Anna Berg",wo:"commons.wikimedia.org",falsch:["Google","Ich","Fuchs","Wikipedia"]},
+ {titel:"Heute Nacht: Vollmond!",bild:"🌕",bgfarbe:"#0F172A",
+  notiz:"Foto von: <b>commons.wikimedia.org</b><br>Fotograf: <b>Kim Lee</b><br>Unter dem Foto steht: <i>nichts</i>",
+  richtig:"que",why:"Freies Bild – mit Wer? und Wo? ist es erlaubt.",
+  wer:"Kim Lee",wo:"commons.wikimedia.org",falsch:["Internet","Mond","Google Bilder","Mein Handy"]},
+ {titel:"Lesewettbewerb: Emma gewinnt!",bg:"klasse2",kinder:[["Paul",0,1,"#422006","#22C55E",0],["Emma",1,0,"#B45309","#EC4899",1],["Sara",0,3,"#111827","#F59E0B",2],["Jan",1,2,"#1E1B4B","#3B82F6",0]],
+  notiz:"Fotograf: <b>Herr Jannaschk</b><br><span class='ja'>Ja:</span> Emma, Jan<br><span class='nein'>Nein:</span> Paul, Sara",
+  richtig:"pix",why:"Paul und Sara wollen nicht erkennbar sein – unkenntlich machen oder wegschneiden."},
+ {titel:"Filmkritik: Superhelden 3",bild:"🦸",bgfarbe:"#1E3A8A",wz:"© FILMSTUDIO",
+  notiz:"Bild: <b>offizielles Filmplakat</b>, kopiert von einer Kino-Webseite<br>Erlaubnis vom Filmstudio: <span class='nein'>keine</span>",
+  richtig:"stop",why:"Das Plakat gehört dem Filmstudio. Ohne Erlaubnis kommt es nicht in die Zeitung."},
+ {titel:"Die Theater-AG probt",bg:"buehne",kinder:[["Ali",0,3,"#111827","#F59E0B",2],["Emma",1,0,"#B45309","#EC4899",1],["Paul",1,1,"#422006","#22C55E",0]],
+  notiz:"Fotograf: <b>Frau Schmidt</b><br><span class='ja'>Ja:</span> Emma, Paul<br><span class='nein'>Nein:</span> Ali",
+  richtig:"pix",why:"Ali hat Nein gesagt. Mit unkenntlichem Gesicht ist es okay."},
+ {titel:"Unser Schulgarten blüht",bild:"🌻",bgfarbe:"#DCFCE7",
+  notiz:"Fotografin: <b>Lea (5b)</b>, Redaktion<br>Auf dem Foto: <b>nur Blumen</b>, keine Menschen<br>Unter dem Foto steht: <i>Foto: Lea, 5b</i>",
+  richtig:"pub",why:"Eigenes Foto der Redaktion, keine Menschen, Quelle steht da – perfekt.",bu:"Foto: Lea, 5b"},
+ {titel:"Lustig: Lehrerin gähnt im Unterricht",bg:"klasse",kinder:[["Frau Müller",0,4,"#6B7280","#7C3AED",0]],erw:true,
+  notiz:"Fotograf: <b>ein Schüler, heimlich</b> mit dem Handy<br>Frau Müller: <span class='nein'>weiß nichts davon</span>",
+  richtig:"stop",why:"Heimlich aufgenommen und peinlich – das kommt auf keinen Fall in die Zeitung. Verpixeln reicht hier nicht."},
+ {titel:"Eulen in Dresden",bild:"🦉",bgfarbe:"#1E293B",
+  notiz:"Foto von: <b>commons.wikimedia.org</b><br>Fotograf: <b>Jonas Weber</b><br>Unter dem Foto steht: <i>Foto: Jonas Weber, commons.wikimedia.org</i>",
+  richtig:"pub",why:"Freies Bild, Quelle ist vollständig – darf rein.",bu:"Foto: Jonas Weber, commons.wikimedia.org"}];
+function spiel3(){
+  const cv=$("#s3cv"), cx=cv.getContext("2d"), W=cv.width, H=cv.height, R=36;
+  const box=$("#fbox"), pin=$("#s3pin");
+  let nr=0, punkte=0, richtig=0, aus=false, malModus=false, F=null, kids=[];
+  const basis=document.createElement("canvas"); basis.width=W; basis.height=H; const b=basis.getContext("2d");
+  const pix=document.createElement("canvas"); pix.width=W; pix.height=H; const p=pix.getContext("2d");
+  const maske=document.createElement("canvas"); maske.width=W; maske.height=H; const m=maske.getContext("2d");
+  const tmp=document.createElement("canvas"); tmp.width=W; tmp.height=H; const t=tmp.getContext("2d");
+  const fall=[...Array(FAELLE.length).keys()].sort(()=>Math.random()-.5);
+  function rr(x,y,w,h,r,f){ b.fillStyle=f; b.beginPath(); b.moveTo(x+r,y); b.arcTo(x+w,y,x+w,y+h,r); b.arcTo(x+w,y+h,x,y+h,r); b.arcTo(x,y+h,x,y,r); b.arcTo(x,y,x+w,y,r); b.closePath(); b.fill(); }
+  function zeichne(){
+    b.clearRect(0,0,W,H); kids=[];
+    if(F.bild){ b.fillStyle=F.bgfarbe; b.fillRect(0,0,W,H); b.font="190px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"; b.textAlign="center"; b.textBaseline="middle"; b.fillText(F.bild,W/2,H/2+10);
+      if(F.wz){ b.save(); b.translate(W/2,H/2); b.rotate(-.3); b.fillStyle="rgba(255,255,255,.85)"; b.font="900 40px Arial"; b.fillText(F.wz,0,0); b.restore(); }
+      b.textAlign="left"; b.textBaseline="alphabetic"; }
+    else {
+      const farben={wiese:["#BAE6FD","#86EFAC"],halle:["#FEF3C7","#D6A35C"],buehne:["#4C1D95","#7C2D12"],klasse:["#E0F2FE","#CBD5E1"],klasse2:["#FDE68A","#D6D3D1"]}[F.bg];
+      b.fillStyle=farben[0]; b.fillRect(0,0,W,H); b.fillStyle=farben[1]; b.fillRect(0,H*.62,W,H);
+      if(F.bg==="buehne"){ b.fillStyle="#B91C1C"; b.fillRect(0,0,60,H); b.fillRect(W-60,0,60,H); }
+      if(F.bg==="klasse"){ rr(40,40,220,110,6,"#166534"); b.strokeStyle="#fff"; b.lineWidth=3; b.beginPath(); b.moveTo(60,80); b.lineTo(200,80); b.moveTo(60,110); b.lineTo(170,110); b.stroke(); }
+      if(F.bg==="wiese"){ b.fillStyle="#FDE047"; b.beginPath(); b.arc(W-70,60,32,0,7); b.fill(); }
+      const n=F.kinder.length, abst=W/(n+1);
+      F.kinder.forEach((k,i)=>{ const x=F.erw?W*.66:abst*(i+1), y=F.erw?150:H*.42; const [name,ja,hi,haar,shirt,art]=k; const haut=HAUT[hi];
+        rr(x-42,y+38,84,130,30,shirt);
+        b.fillStyle=haar; if(art===1){ b.beginPath(); b.ellipse(x,y+8,R*1.12,R*1.25,0,Math.PI,0); b.lineTo(x+R*1.12,y+R*.9); b.lineTo(x-R*1.12,y+R*.9); b.fill(); }
+        b.fillStyle=haut; b.beginPath(); b.arc(x,y,R,0,7); b.fill();
+        b.fillStyle=haar; if(art===0){ b.beginPath(); b.arc(x,y,R,Math.PI*1.05,Math.PI*1.95); b.quadraticCurveTo(x,y-R*.2,x-R*.98,y-R*.15); b.fill(); }
+        if(art===2){ [[0,-.6,.85],[-.75,-.3,.5],[.75,-.3,.5]].forEach(c=>{ b.beginPath(); b.arc(x+c[0]*R,y+c[1]*R,c[2]*R,0,7); b.fill(); }); }
+        if(art===1){ b.beginPath(); b.ellipse(x,y-R*.55,R*.95,R*.5,0,Math.PI,0); b.fill(); }
+        b.fillStyle="#1E1B4B"; b.beginPath(); b.arc(x-12,y+3,4.5,0,7); b.arc(x+12,y+3,4.5,0,7); b.fill();
+        b.strokeStyle="#1E1B4B"; b.lineWidth=3.5; b.lineCap="round"; b.beginPath();
+        if(F.erw){ b.ellipse(x,y+16,8,11,0,0,7); } else b.arc(x,y+11,12,.2*Math.PI,.8*Math.PI); b.stroke();
+        rr(x-40,y+70,80,24,8,"rgba(255,255,255,.92)"); b.fillStyle="#1C1917"; b.font="800 15px Segoe UI, Arial"; b.textAlign="center"; b.fillText(name,x,y+88); b.textAlign="left";
+        kids.push({x,y,name,ja:!!ja}); });
+      if(F.erw){ b.fillStyle="rgba(0,0,0,.55)"; b.fillRect(0,0,W,H); b.globalCompositeOperation="destination-over"; b.globalCompositeOperation="source-over";
+        // Handy-Rahmen: heimliche Aufnahme
+        b.strokeStyle="rgba(255,255,255,.8)"; b.lineWidth=3; b.setLineDash([10,8]); b.strokeRect(20,20,W-40,H-40); b.setLineDash([]);
+        b.fillStyle="#EF4444"; b.beginPath(); b.arc(46,46,8,0,7); b.fill(); b.fillStyle="#fff"; b.font="800 16px Arial"; b.fillText("REC",62,52); }
+    }
+    const k=document.createElement("canvas"); k.width=Math.ceil(W/12); k.height=Math.ceil(H/12); k.getContext("2d").drawImage(basis,0,0,k.width,k.height);
+    p.clearRect(0,0,W,H); p.imageSmoothingEnabled=false; p.drawImage(k,0,0,W,H); m.clearRect(0,0,W,H); malen();
+  }
+  let werkzeug="pinsel", sticker="😎", balken=[], aufkleber=[], crop=null, zug=null;
+  function malen(){ cx.clearRect(0,0,W,H); cx.drawImage(basis,0,0); t.globalCompositeOperation="source-over"; t.clearRect(0,0,W,H); t.drawImage(pix,0,0); t.globalCompositeOperation="destination-in"; t.drawImage(maske,0,0); cx.drawImage(tmp,0,0);
+    cx.fillStyle="#111"; balken.forEach(r=>cx.fillRect(r.x,r.y,r.w,r.h));
+    cx.textAlign="center"; cx.textBaseline="middle"; cx.font="84px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"; aufkleber.forEach(a=>cx.fillText(a.e,a.x,a.y+4)); cx.textAlign="left"; cx.textBaseline="alphabetic";
+    if(zug && zug.typ==="balken"){ cx.fillStyle="rgba(17,17,17,.7)"; cx.fillRect(zug.r.x,zug.r.y,zug.r.w,zug.r.h); }
+    const c = zug && zug.typ==="crop" ? zug.r : crop;
+    if(c){ cx.fillStyle="rgba(15,23,42,.72)"; cx.fillRect(0,0,W,c.y); cx.fillRect(0,c.y+c.h,W,H-c.y-c.h); cx.fillRect(0,c.y,c.x,c.h); cx.fillRect(c.x+c.w,c.y,W-c.x-c.w,c.h);
+      cx.strokeStyle="#fff"; cx.lineWidth=3; cx.setLineDash([10,6]); cx.strokeRect(c.x,c.y,c.w,c.h); cx.setLineDash([]); } }
+  const normRect=(a,b)=>({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)});
+  function abgedeckt(x,y){ if(crop && (x<crop.x||x>crop.x+crop.w||y<crop.y||y>crop.y+crop.h)) return true;
+    if(balken.some(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)) return true;
+    if(aufkleber.some(a=>Math.hypot(a.x-x,a.y-y)<44)) return true; return false; }
+  function zuruecksetzen(){ m.clearRect(0,0,W,H); balken=[]; aufkleber=[]; crop=null; zug=null; malen(); }
+  const pos=e=>{ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height,lx:(e.clientX-r.left)/SKAL,ly:(e.clientY-r.top)/SKAL,f:r.width/W/SKAL}; };
+  let zieht=false,last=null; const RAD=26;
+  cv.onpointerdown=e=>{ if(!malModus) return; cv.setPointerCapture(e.pointerId); const a=pos(e);
+    if(werkzeug==="pinsel"){ zieht=true; stempel(a,null); last=a; }
+    else if(werkzeug==="sticker"){ aufkleber.push({x:a.x,y:a.y,e:sticker}); malen(); }
+    else { zug={typ:werkzeug==="balken"?"balken":"crop",s:a,r:{x:a.x,y:a.y,w:0,h:0}}; } };
+  cv.onpointermove=e=>{ if(!malModus){ pin.style.display="none"; return; } const a=pos(e);
+    if(werkzeug==="pinsel"){ const d=RAD*2*a.f; pin.style.display="block"; pin.style.width=pin.style.height=d+"px"; pin.style.left=(a.lx-d/2)+"px"; pin.style.top=(a.ly-d/2)+"px"; if(zieht){ stempel(a,last); last=a; } }
+    else if(werkzeug==="sticker"){ pin.style.display="none"; vor.style.display="block"; vor.textContent=sticker; vor.style.fontSize=(84*a.f)+"px"; vor.style.left=a.lx+"px"; vor.style.top=a.ly+"px"; }
+    else { pin.style.display="none"; vor.style.display="none"; if(zug){ zug.r=normRect(zug.s,a); malen(); } } };
+  cv.onpointerup=()=>{ zieht=false; last=null; if(zug){ if(zug.r.w>12&&zug.r.h>12){ if(zug.typ==="balken") balken.push(zug.r); else crop=zug.r; } zug=null; malen(); } };
+  cv.onpointerleave=()=>{ pin.style.display="none"; vor.style.display="none"; };
+  const vor=document.createElement("div"); vor.className="stickervor"; box.appendChild(vor);
+  function setzeWerkzeug(w){ werkzeug=w; box.dataset.w=w; pin.style.display="none"; vor.style.display="none"; }
+  function stempel(a,c){ m.fillStyle=m.strokeStyle="#000"; m.lineWidth=RAD*2; m.lineCap="round"; if(c){ m.beginPath(); m.moveTo(c.x,c.y); m.lineTo(a.x,a.y); m.stroke(); } m.beginPath(); m.arc(a.x,a.y,RAD,0,7); m.fill(); malen(); }
+  function deckung(k){ const d=m.getImageData(k.x-R,k.y-R,2*R,2*R).data; let n=0,v=0; for(let yy=0;yy<2*R;yy+=4) for(let xx=0;xx<2*R;xx+=4){ if(Math.hypot(xx-R,yy-R)>R*.9) continue; n++; if(d[(yy*2*R+xx)*4+3]>100 || abgedeckt(k.x-R+xx,k.y-R+yy)) v++; } return v/n; }
+  const anz=()=>{ $("#s3L").textContent=`${nr+1}/${FAELLE.length}`; $("#s3Z").textContent=richtig; $("#s3P").textContent=punkte; };
+  function lade(){
+    F=FAELLE[fall[nr]]; malModus=false; box.classList.remove("malen"); balken=[]; aufkleber=[]; crop=null; zug=null; setzeWerkzeug("pinsel"); anz();
+    $("#s3Nr").textContent="Seite "+(nr+1); $("#s3H").textContent=F.titel; $("#s3BU").innerHTML=F.bu?F.bu:"<span style='color:#A8A29E'>(noch keine Bildunterschrift)</span>";
+    box.querySelectorAll(".stempelz").forEach(x=>x.remove());
+    $("#s3N").innerHTML=`<h4>📌 NOTIZ DER REDAKTION</h4>${F.notiz}`;
+    $("#s3A").innerHTML=`<div style="font-weight:900;margin:4px 0 8px">Was machst du mit dem Foto?</div><div class="aktionen">
+      <button class="akt pub" data-a="pub"><span>✅</span>Veröffentlichen</button><button class="akt pix" data-a="pix"><span>✂️</span>Foto bearbeiten</button>
+      <button class="akt que" data-a="que"><span>✏️</span>Quelle ergänzen</button><button class="akt stop" data-a="stop"><span>⛔</span>Nicht veröffentlichen</button></div>`;
+    $("#s3A").querySelectorAll(".akt").forEach(x=>x.onclick=()=>waehle(x.dataset.a));
+    zeichne();
+  }
+  function stempelZ(text,farbe){ const d=document.createElement("div"); d.className="stempelz"; d.style.color=farbe; d.style.borderColor=farbe; d.textContent=text; box.appendChild(d); }
+  function urteil(gut,text,bonus=0){
+    if(gut){ richtig++; punkte+=200+bonus; konfetti(25); } anz();
+    $("#s3A").innerHTML=`<div class="urteil ${gut?"gut":"schlecht"}">${gut?"✓ Richtig!":"✗ Leider falsch."} ${text}</div>
+      <div style="margin-top:12px"><button class="btn" id="s3W">${nr+1<FAELLE.length?"Nächstes Foto ▶":"Auswertung"}</button></div>`;
+    $("#s3W").onclick=()=>{ nr++; if(nr<FAELLE.length) lade(); else ende(); };
+  }
+  function waehle(a){
+    const ok=a===F.richtig;
+    if(a==="pix" && ok){ malModus=true; box.classList.add("malen");
+      $("#s3A").innerHTML=`<div class="urteil gut" style="background:#1D4ED8">✂️ Bearbeite das Foto, bis niemand mehr erkennbar ist, der <b>Nein</b> gesagt hat. Wähle dein Werkzeug!</div>
+        <div class="werkzeuge"><button class="wz3 an" data-w="pinsel"><span>🖌️</span>Verpixeln</button><button class="wz3" data-w="sticker"><span>😎</span>Sticker</button>
+        <button class="wz3" data-w="balken"><span>⬛</span>Balken</button><button class="wz3" data-w="crop"><span>✂️</span>Zuschneiden</button></div>
+        <div id="s3Hilfe" style="font-size:13.5px;margin-top:6px;color:#44403C">Maustaste gedrückt halten und über die Gesichter malen.</div>
+        <div style="display:flex;gap:10px;margin-top:10px"><button class="btn" id="s3F">Fertig</button><button class="btn cyan" id="s3R">Alles zurück</button></div>`;
+      const HILFE={pinsel:"Maustaste gedrückt halten und über die Gesichter malen.",
+        sticker:`Klick auf ein Gesicht, um einen Sticker draufzukleben. <span class="stickerwahl">${["😎","⭐","🐱","🌸"].map((e,i)=>`<button class="${i?"":"an"}" data-e="${e}">${e}</button>`).join("")}</span>`,
+        balken:"Zieh mit der Maus einen schwarzen Balken über die Gesichter.",
+        crop:"Zieh einen Rahmen um den Teil, der in die Zeitung soll. Alles außerhalb wird weggeschnitten."};
+      $("#s3A").querySelectorAll(".wz3").forEach(x=>x.onclick=()=>{ setzeWerkzeug(x.dataset.w); $("#s3A").querySelectorAll(".wz3").forEach(y=>y.classList.toggle("an",y===x));
+        $("#s3Hilfe").innerHTML=HILFE[werkzeug]; $("#s3Hilfe").querySelectorAll("[data-e]").forEach(sb=>sb.onclick=()=>{ sticker=sb.dataset.e; $("#s3Hilfe").querySelectorAll("[data-e]").forEach(z=>z.classList.toggle("an",z===sb)); }); });
+      $("#s3R").onclick=zuruecksetzen;
+      $("#s3F").onclick=()=>{ const fehlt=kids.filter(k=>!k.ja && deckung(k)<.85); if(fehlt.length){ toast("Man erkennt noch: <b>"+fehlt.map(k=>k.name).join(", ")+"</b>","schlecht"); return; }
+        const zuviel=kids.filter(k=>k.ja && deckung(k)>.5); malModus=false; box.classList.remove("malen"); pin.style.display="none";
+        stempelZ("BEARBEITET","#1D4ED8"); urteil(true,F.why+(zuviel.length?` (Tipp: ${zuviel.map(k=>k.name).join(", ")} hätte${zuviel.length>1?"n":""} man erkennbar lassen dürfen.)`:" Perfekt bearbeitet: +100 Bonus!"),zuviel.length?0:100); };
+      return; }
+    if(a==="que" && ok){
+      const chips=mische([F.wer,F.wo,...F.falsch]); const slot={wer:null,wo:null};
+      $("#s3A").innerHTML=`<div style="font-weight:900;margin:4px 0 4px">Bau die Bildunterschrift: Klick die richtigen Kärtchen an.</div>
+        <div class="slotzeile">Foto: <span class="qslot" data-s="wer">Wer?</span> , <span class="qslot" data-s="wo">Wo?</span></div>
+        <div class="qchips">${chips.map(c=>`<button>${c}</button>`).join("")}</div>`;
+      $("#s3A").querySelectorAll(".qslot").forEach(sl=>sl.onclick=()=>{ if(!slot[sl.dataset.s]) return; slot[sl.dataset.s].classList.remove("weg"); slot[sl.dataset.s]=null; sl.textContent=sl.dataset.s==="wer"?"Wer?":"Wo?"; sl.classList.remove("voll"); });
+      $("#s3A").querySelectorAll(".qchips button").forEach(c=>c.onclick=()=>{
+        const ziel=!slot.wer?"wer":!slot.wo?"wo":null; if(!ziel) return;
+        const sl=$("#s3A").querySelector(`[data-s="${ziel}"]`); sl.textContent=c.textContent; sl.classList.add("voll"); slot[ziel]=c; c.classList.add("weg");
+        if(slot.wer&&slot.wo){
+          if(slot.wer.textContent===F.wer && slot.wo.textContent===F.wo){ $("#s3BU").innerHTML=`<span class="neu">Foto: ${F.wer}, ${F.wo}</span>`; stempelZ("QUELLE ✓","#D97706"); urteil(true,F.why); }
+          else { punkte=Math.max(0,punkte-50); anz(); toast("Stimmt noch nicht (−50). <b>Wer?</b> = Fotograf/in, <b>Wo?</b> = Webseite. Schau auf die Notiz!","schlecht");
+            setTimeout(()=>{ ["wer","wo"].forEach(k=>{ if(slot[k]){ slot[k].classList.remove("weg"); slot[k]=null; } }); $("#s3A").querySelectorAll(".qslot").forEach(x=>{ x.textContent=x.dataset.s==="wer"?"Wer?":"Wo?"; x.classList.remove("voll"); }); },900); } } });
+      return; }
+    if(ok){ stempelZ(a==="pub"?"GEDRUCKT":"GESTOPPT",a==="pub"?"#16A34A":"#DC2626"); urteil(true,F.why); }
+    else { stempelZ("FEHLER","#B91C1C"); const name={pub:"Veröffentlichen",pix:"Foto bearbeiten (Gesichter unkenntlich)",que:"Quelle ergänzen",stop:"Nicht veröffentlichen"}[F.richtig];
+      urteil(false,`Richtig wäre: <b>${name}</b>. ${F.why}`); }
+  }
+  function ende(){ if(aus) return; aus=true; const st=richtig>=FAELLE.length-1?3:richtig>=FAELLE.length-3?2:richtig>=5?1:0;
+    ergebnis(3,punkte,st,`${richtig} von ${FAELLE.length} Fotos richtig entschieden.`); }
+  stopper.push(()=>{ aus=true; malModus=false; });
+  punkte=0; anz();
+  banner(`<h2 class="neon">📰 Foto-Redaktion</h2><p>Du bist Chef der Schülerzeitung <b>Pieschener Pixel</b>. Für jede Seite liegt ein Foto auf dem Tisch.<br>Lies die <b>Notiz</b> und entscheide: <b style="color:#4ADE80">veröffentlichen</b>, <b style="color:#60A5FA">bearbeiten</b> (verpixeln, Sticker, Balken, zuschneiden), <b style="color:#FB923C">Quelle bauen</b> oder <b style="color:#F43F5E">stoppen</b>?</p>`,"LOS!",lade);
+}
+
+/* ================= Urkunde ================= */
+function urkunde(){
+  const ok=[1,2,3].every(i=>S.spiele[i].sterne>0);
+  if(!ok){ toast("Erst in allen 3 Spielen mindestens 1 ⭐ holen!","schlecht"); return; }
+  const st=[1,2,3].reduce((a,i)=>a+S.spiele[i].sterne,0), pk=[1,2,3].reduce((a,i)=>a+S.spiele[i].best,0);
+  $("#urk").innerHTML=`<div class="urkunde"><div class="o">BILDRECHTE-ARCADE · URKUNDE</div><h2>Bildrechte-Champion</h2><div class="n">${esc(S.name)}</div>
+    <div class="zeile"><div>⭐ ${st} / 9 Sterne</div><div>🏆 ${pk} Punkte</div><div>📅 ${new Date().toLocaleDateString("de-DE")}</div></div>
+    <p style="margin:6px 0;color:#475569">Fremde Bilder nur mit Erlaubnis oder Quelle. Wer auf einem Foto ist, wird gefragt.</p>
+    <div class="auftrag">📸 Screenshot: <kbd>Win</kbd> + <kbd>Umschalt</kbd> + <kbd>S</kbd> → speichern als <b>nachname_vorname_urkunde.png</b> → hochladen in <b>mkt → abgabe</b></div>
+    <div style="margin-top:14px"><button class="btn klein" id="urkZu">Zurück in die Halle</button></div></div>`;
+  zeige("urk"); konfetti(140); $("#urkZu").onclick=halle;
+}
+
+/* ================= Verdrahtung ================= */
+$("#losBtn").onclick=()=>{ const n=$("#nameIn").value.trim(); if(!n){ $("#nameIn").focus(); return; } S.name=n; speichern(); halle(); };
+$("#nameIn").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#losBtn").click(); });
+document.querySelectorAll("[data-zurueck]").forEach(b=>b.onclick=halle);
+$("#urkBtn").onclick=urkunde;
+let neuK=0; $("#neuBtn").onclick=()=>{ neuK++; if(neuK<2){ $("#neuBtn").textContent="Sicher? Nochmal klicken"; setTimeout(()=>{neuK=0;$("#neuBtn").textContent="Neu starten";},3000); return; }
+  try{ localStorage.removeItem(KEY); }catch(e){} location.reload(); };
+laden();
+if(location.hash==="#lehrer"){ S.name=S.name||"Lehrer"; }
+if(S.name) halle(); else zeige("start");
+})();
+</script>
+</body>
+</html>
